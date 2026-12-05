@@ -7,8 +7,8 @@ import "./App.css";
 const PROJECT = {
   title: "Your Project Title Goes Here",
   tagline: "One sentence that explains what you investigated.",
-  name: "Your Name",
-  category: "Category (e.g. Chemistry)",
+  name: "Rithwik Mishra & Krish Sridhar",
+  category: "Physics",
   fair: "Science Fair 2026",
 
   question: "What is the question you set out to answer?",
