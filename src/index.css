@@ -11,10 +11,10 @@ html {
 
 body {
   margin: 0;
-  background: #f6f1e4;
-  color: #0f1b2d;
-  font-family: "DM Sans", system-ui, sans-serif;
-  line-height: 1.6;
+  background: #ffffff;
+  color: #0b1220;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  line-height: 1.65;
 }
 
 img {

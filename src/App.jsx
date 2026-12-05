@@ -73,25 +73,26 @@ const NAV = [
   ["conclusion", "Conclusion"],
 ];
 
-function Heading({ num, children }) {
+function Eyebrow({ num, children }) {
   return (
-    <div className="heading">
-      <span className="heading-num">{num}</span>
-      <h2>{children}</h2>
-    </div>
+    <p className="eyebrow">
+      <span>{num}</span>
+      {children}
+    </p>
   );
 }
 
 function BarChart({ data, unit }) {
   const max = Math.max(...data.map((d) => d.value), 1);
+  const top = Math.max(...data.map((d) => d.value));
   return (
     <div className="chart" role="img" aria-label="Bar chart of results">
-      {data.map((d, i) => (
+      {data.map((d) => (
         <div className="bar-row" key={d.label}>
           <span className="bar-label">{d.label}</span>
           <div className="bar-track">
             <div
-              className={`bar bar-${i % 4}`}
+              className={`bar ${d.value === top ? "bar-top" : ""}`}
               style={{ width: `${(d.value / max) * 100}%` }}
             />
           </div>
@@ -106,12 +107,18 @@ function BarChart({ data, unit }) {
 
 export default function App() {
   const P = PROJECT;
-  const best = P.results.data.reduce((a, b) => (b.value > a.value ? b : a));
+  const values = P.results.data.map((d) => d.value);
+  const high = P.results.data.reduce((a, b) => (b.value > a.value ? b : a));
+  const low = P.results.data.reduce((a, b) => (b.value < a.value ? b : a));
+  const avg = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+  const u = P.results.unit;
+  const concNum = P.photos.length > 0 ? "06" : "05";
 
   return (
     <>
       <header className="top">
         <a href="#top" className="top-brand">
+          <span className="logo-mark" />
           {P.fair}
         </a>
         <nav className="top-nav" aria-label="Sections">
@@ -121,45 +128,106 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <a className="top-cta" href="#results">
+          View Results
+        </a>
       </header>
 
       <main id="top">
         <section className="hero">
-          <div className="hero-inner">
-            <p className="chip">{P.category}</p>
-            <h1>{P.title}</h1>
-            <p className="hero-tag">{P.tagline}</p>
-            <p className="hero-by">
-              By <strong>{P.name}</strong>
-            </p>
-            <a className="btn" href="#question">
-              See the Project
-            </a>
+          <div className="wrap hero-grid">
+            <div className="hero-copy">
+              <p className="tag">{P.category}</p>
+              <h1>{P.title}</h1>
+              <p className="hero-tag">{P.tagline}</p>
+              <div className="hero-actions">
+                <a className="btn btn-primary" href="#results">
+                  View Results
+                </a>
+                <a className="btn btn-ghost" href="#method">
+                  Read the Method
+                </a>
+              </div>
+            </div>
+
+            <aside className="glance" aria-label="Project at a glance">
+              <p className="glance-title">Project at a glance</p>
+              <dl>
+                <div>
+                  <dt>Researcher</dt>
+                  <dd>{P.name}</dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>{P.category}</dd>
+                </div>
+                <div>
+                  <dt>Event</dt>
+                  <dd>{P.fair}</dd>
+                </div>
+                <div>
+                  <dt>Variable tested</dt>
+                  <dd>{P.variables[0].value}</dd>
+                </div>
+                <div>
+                  <dt>Measured</dt>
+                  <dd>{P.variables[1].value}</dd>
+                </div>
+              </dl>
+            </aside>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <span className="shape sq" />
-            <span className="shape ci" />
-            <span className="shape tr" />
-            <span className="shape ring" />
+
+          <div className="wrap stats">
+            <div className="stat">
+              <span className="stat-num">{P.results.data.length}</span>
+              <span className="stat-cap">Groups tested</span>
+            </div>
+            <div className="stat">
+              <span className="stat-num">
+                {high.value}
+                <small>{u}</small>
+              </span>
+              <span className="stat-cap">Highest · {high.label}</span>
+            </div>
+            <div className="stat">
+              <span className="stat-num">
+                {low.value}
+                <small>{u}</small>
+              </span>
+              <span className="stat-cap">Lowest · {low.label}</span>
+            </div>
+            <div className="stat">
+              <span className="stat-num">
+                {avg}
+                <small>{u}</small>
+              </span>
+              <span className="stat-cap">Average</span>
+            </div>
           </div>
         </section>
 
-        <section className="band" id="question">
-          <div className="wrap two">
-            <div className="card card-yellow">
-              <Heading num="01">The Question</Heading>
-              <p className="big">{P.question}</p>
-            </div>
-            <div className="card card-teal">
-              <Heading num="02">Hypothesis</Heading>
-              <p className="big">{P.hypothesis}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="band band-ink" id="background">
+        <section className="sec" id="question">
           <div className="wrap">
-            <Heading num="03">Background</Heading>
+            <Eyebrow num="01">Research Question</Eyebrow>
+            <div className="cards-2">
+              <article className="panel">
+                <h3>The Question</h3>
+                <p className="lead">{P.question}</p>
+              </article>
+              <article className="panel panel-accent">
+                <h3>Hypothesis</h3>
+                <p className="lead">{P.hypothesis}</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="sec sec-gray" id="background">
+          <div className="wrap split">
+            <div>
+              <Eyebrow num="02">Background</Eyebrow>
+              <h2>The science behind the project</h2>
+            </div>
             <div className="prose">
               {P.background.map((t, i) => (
                 <p key={i}>{t}</p>
@@ -168,34 +236,35 @@ export default function App() {
           </div>
         </section>
 
-        <section className="band" id="method">
+        <section className="sec" id="method">
           <div className="wrap">
-            <Heading num="04">Variables</Heading>
-            <div className="vars">
+            <Eyebrow num="03">Method</Eyebrow>
+            <h2>Variables</h2>
+            <div className="cards-3">
               {P.variables.map((v) => (
-                <div className="var" key={v.label}>
-                  <span className="var-label">{v.label}</span>
-                  <span className="var-value">{v.value}</span>
-                </div>
+                <article className="vcard" key={v.label}>
+                  <span className="vcard-label">{v.label}</span>
+                  <span className="vcard-value">{v.value}</span>
+                </article>
               ))}
             </div>
 
-            <div className="two method">
+            <div className="split method">
               <div>
-                <Heading num="05">Materials</Heading>
-                <ul className="checks">
+                <h3 className="sub">Materials</h3>
+                <ul className="mats">
                   {P.materials.map((m) => (
                     <li key={m}>{m}</li>
                   ))}
                 </ul>
               </div>
               <div>
-                <Heading num="06">Procedure</Heading>
-                <ol className="steps">
+                <h3 className="sub">Procedure</h3>
+                <ol className="timeline">
                   {P.procedure.map((s, i) => (
                     <li key={i}>
-                      <span className="step-n">{i + 1}</span>
-                      <span>{s}</span>
+                      <span className="dot">{String(i + 1).padStart(2, "0")}</span>
+                      <p>{s}</p>
                     </li>
                   ))}
                 </ol>
@@ -204,30 +273,49 @@ export default function App() {
           </div>
         </section>
 
-        <section className="band band-yellow" id="results">
+        <section className="sec sec-dark" id="results">
           <div className="wrap">
-            <Heading num="07">Results</Heading>
+            <Eyebrow num="04">Results</Eyebrow>
+            <h2>{P.results.caption}</h2>
             <div className="results">
-              <div className="card card-white">
-                <p className="chart-title">{P.results.caption}</p>
-                <BarChart data={P.results.data} unit={P.results.unit} />
+              <div className="dark-card">
+                <BarChart data={P.results.data} unit={u} />
               </div>
-              <div className="stat">
-                <span className="stat-label">Highest result</span>
-                <span className="stat-value">
-                  {best.value} {P.results.unit}
-                </span>
-                <span className="stat-name">{best.label}</span>
+              <div className="dark-card">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Group</th>
+                      <th>Result ({u})</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {P.results.data.map((d) => (
+                      <tr key={d.label}>
+                        <td>{d.label}</td>
+                        <td>{d.value}</td>
+                      </tr>
+                    ))}
+                    <tr className="avg">
+                      <td>Average</td>
+                      <td>{avg}</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
-            <p className="summary">{P.results.summary}</p>
+            <p className="finding">
+              <span>Key finding</span>
+              {P.results.summary}
+            </p>
           </div>
         </section>
 
         {P.photos.length > 0 && (
-          <section className="band">
+          <section className="sec">
             <div className="wrap">
-              <Heading num="08">Photos</Heading>
+              <Eyebrow num="05">Photos</Eyebrow>
+              <h2>Experiment gallery</h2>
               <div className="photos">
                 {P.photos.map((p) => (
                   <figure key={p.src}>
@@ -240,9 +328,12 @@ export default function App() {
           </section>
         )}
 
-        <section className="band band-teal" id="conclusion">
-          <div className="wrap">
-            <Heading num={P.photos.length > 0 ? "09" : "08"}>Conclusion</Heading>
+        <section className="sec sec-gray" id="conclusion">
+          <div className="wrap split">
+            <div>
+              <Eyebrow num={concNum}>Conclusion</Eyebrow>
+              <h2>What we learned</h2>
+            </div>
             <div className="prose">
               {P.conclusion.map((t, i) => (
                 <p key={i}>{t}</p>
@@ -251,29 +342,34 @@ export default function App() {
           </div>
         </section>
 
-        <section className="band">
-          <div className="wrap two">
+        <section className="sec">
+          <div className="wrap split">
             <div>
-              <Heading num="+">References</Heading>
-              <ul className="refs">
-                {P.references.map((r) => (
-                  <li key={r}>{r}</li>
+              <Eyebrow num="+">References</Eyebrow>
+              <ol className="refs">
+                {P.references.map((r, i) => (
+                  <li key={r}>
+                    <span>[{i + 1}]</span>
+                    {r}
+                  </li>
                 ))}
-              </ul>
+              </ol>
             </div>
             <div>
-              <Heading num="+">Thank You</Heading>
-              <p>{P.acknowledgements}</p>
+              <Eyebrow num="+">Acknowledgements</Eyebrow>
+              <p className="prose-p">{P.acknowledgements}</p>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="foot">
-        <span>{P.title}</span>
-        <span>
-          {P.name} · {P.fair}
-        </span>
+        <div className="wrap foot-in">
+          <span>{P.title}</span>
+          <span>
+            {P.name} · {P.fair}
+          </span>
+        </div>
       </footer>
     </>
   );
