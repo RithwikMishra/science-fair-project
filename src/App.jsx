@@ -7,21 +7,21 @@ import "./App.css";
    ============================================================ */
 const PROJECT = {
   event: "Science Fair 2027",
-  category: "Category (e.g. Engineering Mechanics)",
-  title: "Your Project Title Goes Here",
-  tagline: "One sentence that explains what you built or discovered.",
-  school: "Your School",
-  mentor: "Mentor or advisor name",
+  category: "Physics",
+  title: "Project Title",
+  tagline: "A device intended to enable blind navigation for all parts of daily life",
+  school: "Providence High School, Ballantyne Ridge High School",
+  mentor: "",
 
   /* The two researchers */
   team: [
     {
-      name: "First Researcher",
+      name: "Krish Sridhar",
       role: "Lead on design and build",
       bio: "One or two sentences about this person and what they did on the project.",
     },
     {
-      name: "Second Researcher",
+      name: "Rithwik Mishra",
       role: "Lead on testing and analysis",
       bio: "One or two sentences about this person and what they did on the project.",
     },
@@ -165,111 +165,6 @@ function CountUp({ value }) {
   return <>{animate ? n.toFixed(decimals) : text}</>;
 }
 
-/* Drifting network of dots that reacts to the pointer */
-function NetworkCanvas() {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const c = ref.current;
-    const host = c.parentElement;
-    const ctx = c.getContext("2d");
-    const still = reduced();
-    const mouse = { x: -9999, y: -9999 };
-    let w = 0;
-    let h = 0;
-    let nodes = [];
-    let raf = 0;
-
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      for (const p of nodes) {
-        if (!still) {
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 0 || p.x > w) p.vx *= -1;
-          if (p.y < 0 || p.y > h) p.vy *= -1;
-        }
-      }
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 130) {
-            ctx.strokeStyle = `rgba(110,130,175,${0.32 * (1 - d / 130)})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-          }
-        }
-        const dm = Math.hypot(a.x - mouse.x, a.y - mouse.y);
-        if (dm < 170) {
-          ctx.strokeStyle = `rgba(242,106,27,${0.85 * (1 - dm / 170)})`;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(mouse.x, mouse.y);
-          ctx.stroke();
-        }
-        ctx.fillStyle = dm < 170 ? "#f26a1b" : "#7d90b8";
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, dm < 170 ? 2.6 : 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-
-    const loop = () => {
-      draw();
-      raf = requestAnimationFrame(loop);
-    };
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = host.getBoundingClientRect();
-      w = r.width;
-      h = r.height;
-      c.width = w * dpr;
-      c.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.round(Math.min(95, (w * h) / 13000));
-      nodes = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-      }));
-      draw();
-    };
-
-    const move = (e) => {
-      const r = host.getBoundingClientRect();
-      mouse.x = e.clientX - r.left;
-      mouse.y = e.clientY - r.top;
-    };
-    const leave = () => {
-      mouse.x = -9999;
-      mouse.y = -9999;
-    };
-
-    resize();
-    if (!still) raf = requestAnimationFrame(loop);
-    const ro = new ResizeObserver(resize);
-    ro.observe(host);
-    host.addEventListener("pointermove", move);
-    host.addEventListener("pointerleave", leave);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      host.removeEventListener("pointermove", move);
-      host.removeEventListener("pointerleave", leave);
-    };
-  }, []);
-
-  return <canvas className="net" ref={ref} aria-hidden="true" />;
-}
-
 function Eyebrow({ num, children }) {
   return (
     <p className="eyebrow">
@@ -281,10 +176,425 @@ function Eyebrow({ num, children }) {
 
 /* ---------- screens ---------- */
 
+/* ============================================================
+   COVER ANIMATION: a figure wearing the array.
+   Sonar pings leave the chest sensors, obstacles light up when
+   a ping reaches them, a ring of touch points rises toward
+   whatever is nearby, and the two vibration motors pulse.
+   The visitor's cursor (or finger) acts as an obstacle.
+   ============================================================ */
+function FigureScene() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const c = ref.current;
+    const host = c.parentElement;
+    const ctx = c.getContext("2d");
+    const still = reduced();
+    const N = 48;
+    const ORANGE = [242, 106, 27];
+    const SLATE = [91, 111, 152];
+    const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`;
+
+    let w = 0;
+    let h = 0;
+    let cx = 0;
+    let cy = 0;
+    let H = 0;
+    let s = 1;
+    let feet = 0;
+    let R = 0;
+    let raf = 0;
+    let last = 0;
+    let clock = 0;
+    let nextPing = 0;
+    let obs = [];
+    let pings = [];
+    let echoes = [];
+    const nodes = new Array(N).fill(0);
+    const ptr = { x: 0, y: 0, on: false };
+
+    const keep = () => ({ x0: cx - 0.2 * H, x1: cx + 0.2 * H, y0: cy - 0.3 * H, y1: cy + 0.66 * H });
+
+    const setup = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = host.getBoundingClientRect();
+      w = r.width;
+      h = r.height;
+      c.width = w * dpr;
+      c.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      H = Math.min(h * 0.72, w * 0.7);
+      s = H / 100;
+      feet = h * 0.5 + H / 2;
+      cx = w / 2;
+      cy = feet - 62 * s;
+      R = Math.min(w * 0.48, h * 0.48);
+      const k = keep();
+      obs = [];
+      let guard = 0;
+      while (obs.length < 6 && guard++ < 200) {
+        const a = Math.random() * Math.PI * 2;
+        const d = R * (0.45 + Math.random() * 0.5);
+        const x = cx + Math.sin(a) * d;
+        const y = cy - Math.cos(a) * d;
+        if (x > k.x0 - 20 && x < k.x1 + 20 && y > k.y0 - 20 && y < k.y1 + 20) continue;
+        if (y < 14 || y > h - 14 || x < 14 || x > w - 14) continue;
+        const sp = 12 + Math.random() * 14;
+        const hd = Math.random() * Math.PI * 2;
+        obs.push({ x, y, vx: Math.cos(hd) * sp, vy: Math.sin(hd) * sp, r: 5 + Math.random() * 5, lit: 0 });
+      }
+      pings = [];
+      echoes = [];
+    };
+
+    const all = () => (ptr.on ? [...obs, { x: ptr.x, y: ptr.y, r: 9, lit: 0.7, cursor: true }] : obs);
+
+    const step = (dt) => {
+      clock += dt;
+      if (clock >= nextPing) {
+        pings.push({ r: 0 });
+        nextPing = clock + 2.2;
+      }
+      const list = all();
+      for (const p of pings) {
+        const prev = p.r;
+        p.r += (R / 2.7) * dt;
+        for (const o of list) {
+          const d = Math.hypot(o.x - cx, o.y - cy);
+          if (prev < d && d <= p.r) {
+            o.lit = 1;
+            echoes.push({ x: o.x, y: o.y, t0: clock });
+          }
+        }
+      }
+      pings = pings.filter((p) => p.r < R * 1.03);
+      echoes = echoes.filter((e) => clock - e.t0 < 1.3);
+
+      const k = keep();
+      for (const o of obs) {
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+        o.lit *= Math.exp(-dt * 1.8);
+        if (o.x < o.r + 4 && o.vx < 0) o.vx = -o.vx;
+        if (o.x > w - o.r - 4 && o.vx > 0) o.vx = -o.vx;
+        if (o.y < o.r + 4 && o.vy < 0) o.vy = -o.vy;
+        if (o.y > h - o.r - 4 && o.vy > 0) o.vy = -o.vy;
+        if (Math.hypot(o.x - cx, o.y - cy) > R * 0.98) {
+          const nx = (o.x - cx) / Math.hypot(o.x - cx, o.y - cy);
+          const ny = (o.y - cy) / Math.hypot(o.x - cx, o.y - cy);
+          const dot = o.vx * nx + o.vy * ny;
+          if (dot > 0) {
+            o.vx -= 2 * dot * nx;
+            o.vy -= 2 * dot * ny;
+          }
+        }
+        if (o.x > k.x0 - o.r && o.x < k.x1 + o.r && o.y > k.y0 - o.r && o.y < k.y1 + o.r) {
+          const dl = o.x - (k.x0 - o.r);
+          const dr = k.x1 + o.r - o.x;
+          const du = o.y - (k.y0 - o.r);
+          if (Math.min(dl, dr) < du) {
+            o.vx = dl < dr ? -Math.abs(o.vx) : Math.abs(o.vx);
+            o.x += dl < dr ? -dl : dr;
+          } else {
+            o.vy = -Math.abs(o.vy);
+            o.y -= du;
+          }
+        }
+      }
+
+      for (let i = 0; i < N; i++) {
+        const th = (i / N) * Math.PI * 2;
+        let target = 0;
+        for (const o of list) {
+          const dx = o.x - cx;
+          const dy = o.y - cy;
+          const prox = Math.pow(Math.max(0, 1 - Math.hypot(dx, dy) / (R * 0.97)), 1.3);
+          const phi = Math.atan2(dx, -dy);
+          const lobe = Math.pow(Math.max(0, Math.cos(th - phi)), 6);
+          target = Math.max(target, prox * (0.55 + 0.45 * o.lit) * lobe);
+        }
+        nodes[i] += (target - nodes[i]) * Math.min(1, dt * 10);
+      }
+    };
+
+    const side = (sign) => {
+      let m = 0;
+      for (let i = 0; i < N; i++) {
+        const sx = Math.sin((i / N) * Math.PI * 2);
+        if (sx * sign > 0.05) m = Math.max(m, nodes[i]);
+      }
+      return m;
+    };
+
+    const limb = (pts, width) => {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.strokeStyle = "#5b6f98";
+      ctx.lineWidth = width + 1.6;
+      ctx.stroke();
+      ctx.strokeStyle = "#16233f";
+      ctx.lineWidth = width;
+      ctx.stroke();
+    };
+
+    const figure = () => {
+      const lL = side(-1);
+      const lR = side(1);
+      const top = Math.max(lL, lR);
+      ctx.save();
+      ctx.translate(cx, feet);
+      ctx.scale(s, s);
+
+      ctx.strokeStyle = "#36466a";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 36, 5.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      limb([[-6, -42], [-8, -2]], 9);
+      limb([[6, -42], [8, -2]], 9);
+      limb([[-17, -71], [-22, -52], [-20, -36]], 6.5);
+      limb([[17, -71], [22, -52], [20, -36]], 6.5);
+
+      ctx.beginPath();
+      ctx.moveTo(-15, -74);
+      ctx.lineTo(15, -74);
+      ctx.quadraticCurveTo(19, -74, 18.5, -68);
+      ctx.lineTo(13, -40);
+      ctx.quadraticCurveTo(12.5, -37, 9, -37);
+      ctx.lineTo(-9, -37);
+      ctx.quadraticCurveTo(-12.5, -37, -13, -40);
+      ctx.lineTo(-18.5, -68);
+      ctx.quadraticCurveTo(-19, -74, -15, -74);
+      ctx.closePath();
+      ctx.fillStyle = "#16233f";
+      ctx.fill();
+      ctx.strokeStyle = "#5b6f98";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#16233f";
+      ctx.fillRect(-3, -80, 6, 7);
+      ctx.beginPath();
+      ctx.arc(0, -87, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#3a4a6e";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-9, -74);
+      ctx.lineTo(-9, -38);
+      ctx.moveTo(9, -74);
+      ctx.lineTo(9, -38);
+      ctx.moveTo(-14, -56);
+      ctx.lineTo(14, -56);
+      ctx.stroke();
+
+      ctx.fillStyle = mix(SLATE, ORANGE, Math.min(1, top * 1.3));
+      ctx.beginPath();
+      ctx.roundRect(-8, -66, 16, 9, 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(-4.5 + i * 3, -61.5, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      [[-1, lL], [1, lR]].forEach(([sign, lv]) => {
+        const mx = sign * 12;
+        const my = -49;
+        const pulse = 0.5 + 0.5 * Math.sin(clock * Math.PI * 2 * (1 + 6 * lv));
+        ctx.fillStyle = mix([58, 74, 110], ORANGE, Math.min(1, lv * 1.4));
+        ctx.beginPath();
+        ctx.arc(mx, my, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        if (lv > 0.04) {
+          ctx.strokeStyle = `rgba(242,106,27,${0.35 + 0.5 * lv})`;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(mx, my, 4.2 + lv * 7 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+      ctx.restore();
+    };
+
+    const label = (text, x, y, tx, ty, align) => {
+      ctx.strokeStyle = "rgba(242,106,27,0.7)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(tx + (align === "right" ? -10 : 10), ty);
+      ctx.stroke();
+      ctx.fillStyle = "#f26a1b";
+      ctx.beginPath();
+      ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#b4bfd6";
+      ctx.font = "600 10px 'IBM Plex Mono', monospace";
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, tx + (align === "right" ? -16 : 16), ty);
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 8]);
+      ctx.strokeStyle = "#22304d";
+      for (let k = 1; k <= 3; k++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, (R * k) / 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = "#22304d";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        const l = i % 6 === 0 ? 9 : 4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.sin(a) * R * 0.985, cy - Math.cos(a) * R * 0.985);
+        ctx.lineTo(cx + Math.sin(a) * (R * 0.985 - l), cy - Math.cos(a) * (R * 0.985 - l));
+        ctx.stroke();
+      }
+
+      const sweep = clock * 0.9;
+      ctx.strokeStyle = "rgba(242,106,27,0.55)";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.93, sweep, sweep + 0.5);
+      ctx.stroke();
+      ctx.lineCap = "butt";
+
+      for (const p of pings) {
+        const a = Math.max(0, 1 - p.r / R);
+        ctx.strokeStyle = `rgba(125,144,184,${0.55 * a})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      const list = all();
+      for (const o of list) {
+        if (o.lit > 0.03) {
+          ctx.strokeStyle = `rgba(242,106,27,${0.45 * o.lit})`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(o.x, o.y);
+          ctx.stroke();
+        }
+      }
+      for (const e of echoes) {
+        const k = (clock - e.t0) / 1.3;
+        ctx.strokeStyle = `rgba(242,106,27,${0.7 * (1 - k)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, 9 + k * 40, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.lineCap = "round";
+      const r0 = H * 0.215;
+      for (let i = 0; i < N; i++) {
+        const th = (i / N) * Math.PI * 2;
+        const v = nodes[i];
+        const r1 = r0 + 4 + H * 0.15 * v;
+        ctx.strokeStyle = mix(SLATE, ORANGE, Math.pow(v, 0.7));
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.sin(th) * r0, cy - Math.cos(th) * r0);
+        ctx.lineTo(cx + Math.sin(th) * r1, cy - Math.cos(th) * r1);
+        ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+
+      figure();
+
+      for (const o of list) {
+        if (o.cursor) {
+          ctx.strokeStyle = "#f26a1b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r + 2, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = mix([150, 165, 200], ORANGE, o.lit);
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r + o.lit * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (w > 460) {
+        label("DISTANCE SENSORS", cx - 6 * s, feet - 63 * s, cx - 0.42 * H, feet - 0.9 * H, "right");
+        label("VIBRATION MOTORS", cx + 12 * s, feet - 49 * s, cx + 0.42 * H, feet - 0.28 * H, "left");
+      }
+    };
+
+    const frame = (t) => {
+      const dt = Math.min((t - last) / 1000, 0.05);
+      last = t;
+      step(dt);
+      draw();
+      raf = requestAnimationFrame(frame);
+    };
+    const move = (e) => {
+      const r = c.getBoundingClientRect();
+      ptr.x = e.clientX - r.left;
+      ptr.y = e.clientY - r.top;
+      ptr.on = true;
+    };
+    const leave = () => {
+      ptr.on = false;
+    };
+    const settle = () => {
+      for (let i = 0; i < 260; i++) step(1 / 60);
+      draw();
+    };
+
+    setup();
+    if (still) settle();
+    else {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+    const ro = new ResizeObserver(() => {
+      setup();
+      if (still) settle();
+    });
+    ro.observe(host);
+    host.addEventListener("pointermove", move);
+    host.addEventListener("pointerdown", move);
+    host.addEventListener("pointerleave", leave);
+    host.addEventListener("pointerup", (e) => e.pointerType === "touch" && leave());
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerdown", move);
+      host.removeEventListener("pointerleave", leave);
+    };
+  }, []);
+
+  return <canvas className="fig-canvas" ref={ref} aria-hidden="true" />;
+}
+
 function Overview({ P, go, names }) {
   return (
     <section className="view v-hero">
-      <NetworkCanvas />
       <div className="wrap hero-grid">
         <div className="hero-copy">
           <p className="tag">
@@ -305,31 +615,9 @@ function Overview({ P, go, names }) {
           </div>
         </div>
 
-        <aside className="glance" aria-label="Project at a glance">
-          <p className="glance-title">Project at a glance</p>
-          <dl>
-            <div>
-              <dt>Researchers</dt>
-              <dd>{names}</dd>
-            </div>
-            <div>
-              <dt>School</dt>
-              <dd>{P.school}</dd>
-            </div>
-            <div>
-              <dt>Mentor</dt>
-              <dd>{P.mentor}</dd>
-            </div>
-            <div>
-              <dt>Category</dt>
-              <dd>{P.category}</dd>
-            </div>
-            <div>
-              <dt>Event</dt>
-              <dd>{P.event}</dd>
-            </div>
-          </dl>
-        </aside>
+        <div className="fig-wrap">
+          <FigureScene />
+        </div>
       </div>
 
       <div className="wrap stats">

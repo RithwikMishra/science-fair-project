@@ -1308,3 +1308,30 @@ summary:focus-visible {
     transition: none;
   }
 }
+
+
+/* ---------- cover figure ---------- */
+.v-hero .hero-grid {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.fig-wrap {
+  position: relative;
+  height: clamp(320px, 52vh, 540px);
+}
+.fig-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+@media (max-width: 900px) {
+  .v-hero .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .fig-wrap {
+    height: 380px;
+  }
+}
